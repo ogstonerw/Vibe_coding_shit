@@ -5,6 +5,7 @@ import { useFarmData } from "../app/FarmDataContext";
 
 const navigation = [
   { to: "/", label: "Парк ботов", icon: "♟", end: true },
+  { to: "/dry-run", label: "DRY_RUN", icon: "▶" },
   { to: "/test-lab", label: "Test Lab", icon: "⚗" },
   { to: "/risk", label: "Risk Center", icon: "◆" },
   { to: "/releases", label: "Releases", icon: "▣" },
@@ -14,6 +15,7 @@ const navigation = [
 export function AppShell() {
   const { snapshot, loading, error } = useFarmData();
   const location = useLocation();
+  const offline = /^\/dry-run\/?$/i.test(location.pathname);
   const [watering, setWatering] = useState(false);
   const resetTimer = useRef<number | undefined>(undefined);
   const mainStage = useRef<HTMLElement | null>(null);
@@ -56,7 +58,7 @@ export function AppShell() {
   }
 
   return (
-    <div className={`app-shell${watering ? " app-shell--watering" : ""}`}>
+    <div className={`app-shell${offline ? " offline-shell" : ""}${watering ? " app-shell--watering" : ""}`}>
       <a className="skip-link" href="#main-content">К основному содержимому</a>
 
       <header className="top-bar">
@@ -64,10 +66,11 @@ export function AppShell() {
           <span className="brand-emblem"><img src={sproutUrl} alt="" /></span>
           <span className="brand-copy">
             <strong>{snapshot.farmName}</strong>
-            <small>{snapshot.subtitle}</small>
+            <small>{offline ? "TB-001 · OFFLINE_SIMULATION" : snapshot.subtitle}</small>
           </span>
         </Link>
 
+        {offline ? <strong className="offline-lock">▣ Реальные ордера отключены</strong> : <>
         <div className="status-plaques" aria-label="Ключевые статусы">
           {snapshot.plaques.map((plaque) => (
             <div className={`status-plaque status-plaque--${plaque.tone}`} key={plaque.id}>
@@ -82,6 +85,7 @@ export function AppShell() {
           <span><strong>{snapshot.operator.displayName}</strong><small>Роль: {snapshot.operator.roleLabel} · {snapshot.operator.mode}</small></span>
           <span className="operator-caret" aria-hidden="true">⌄</span>
         </div>
+        </>}
       </header>
 
       <div className="farm-workspace">
@@ -100,6 +104,7 @@ export function AppShell() {
             ))}
           </nav>
 
+          {!offline && <>
           <section className="news-board" aria-labelledby="news-title">
             <h2 id="news-title">Новости фермы</h2>
             <ul>
@@ -115,21 +120,23 @@ export function AppShell() {
             <div className="day-card"><small>День на ферме</small><strong>{snapshot.farmDay}</strong></div>
             <div className="weather-card"><small>Погода</small><strong>☀ Ясно</strong><span>{snapshot.weather}</span></div>
           </div>
+          </>}
         </aside>
 
         <main className="main-stage" id="main-content" ref={mainStage} tabIndex={-1}>
-          <aside className="evidence-provenance" aria-label="Источник и свежесть evidence snapshot">
+          {!offline && <aside className="evidence-provenance" aria-label="Источник и свежесть evidence snapshot">
             <strong>EVIDENCE SNAPSHOT</strong>
             <span>{snapshot.quality.sourceLabel}</span>
             <span>commit {snapshot.quality.sourceCommit}</span>
             <span>{snapshot.quality.sourceRun}</span>
             <time dateTime={snapshot.quality.capturedAt}>{snapshot.quality.capturedAt}</time>
-          </aside>
+          </aside>}
           <Outlet />
         </main>
       </div>
 
       <footer className="bottom-dock">
+        {offline ? <><Link to="/bots/tb-001">Паспорт TB-001</Link><Link to="/docs">Документация</Link></> : <>
         <NavLink to="/events"><span aria-hidden="true">▤</span> Журнал событий</NavLink>
         <NavLink to="/notifications"><span aria-hidden="true">●</span> Уведомления <b>3</b></NavLink>
         <NavLink to="/builds"><span aria-hidden="true">◇</span> Архив билдов</NavLink>
@@ -139,6 +146,7 @@ export function AppShell() {
           <span><strong>{watering ? "Ферма полита!" : "Полить ферму"}</strong><small>{watering ? "+5 к уюту · mock" : "Локальная анимация"}</small></span>
         </button>
         <span className="sr-only" aria-live="polite">{watering ? "Ферма полита. Это только локальная анимация." : ""}</span>
+        </>}
       </footer>
     </div>
   );

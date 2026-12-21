@@ -1,0 +1,23 @@
+work_item = "TB-001-OFFLINE-FARM"
+target_stage = "OFFLINE_SIMULATION"
+live_trading = false
+
+[[criteria]]
+id = "FARM-AC-1"
+title = "Separate local DRY_RUN view, explicitly disabled trading and bounded API"
+evidence = "Links from farm and TB-001. Reject unexpected origins, hosts and unknown input. No repository file serving."
+
+[[criteria]]
+id = "FARM-AC-2"
+title = "Existing engine supplies exact strings to browser"
+evidence = "LONG entry 94700, stop 92900, quantity 0.012, notional 1136.4 and risk 22.2 of 22.5. SHORT quantity 0.062."
+
+[[criteria]]
+id = "FARM-AC-3"
+title = "Persist decisions and fail closed"
+evidence = "Duplicate creates no new plan. Missing stop creates only a rejected event. Reopened journal retains outcomes. Unavailable service cannot present a successful result."
+
+[[criteria]]
+id = "FARM-AC-4"
+title = "Build and test the actual browser experience"
+evidence = "Python and React tests, typecheck, production build and browser run using synthetic events. No impact on other gates."

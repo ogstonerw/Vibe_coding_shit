@@ -39,6 +39,7 @@ export function BotDetailPage() {
           <div className="eyebrow">Паспорт агента · {bot.isDemo ? "DEMO ENTITY" : "VERIFIED SLICE"}</div>
           <h1>{bot.name}</h1>
           <p>{bot.role}</p>
+          {isPrimaryBot && <Link className="pixel-button" to="/dry-run">Открыть DRY_RUN</Link>}
           <dl>
             <div><dt>Рынок</dt><dd>{bot.market}</dd></div>
             <div><dt>Контур</dt><dd>{bot.strategy}</dd></div>
