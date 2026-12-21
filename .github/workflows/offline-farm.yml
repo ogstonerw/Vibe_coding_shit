@@ -1,0 +1,58 @@
+name: offline-farm
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  farm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Check offline server
+        run: |
+          python3 -m compileall -q tradebot_mvp tests dry_run.py farm_server.py
+          python3 -m unittest discover -s tests -p test_farm_server.py -v
+      - name: Check and build farm
+        working-directory: apps/bot-farm-ui
+        run: |
+          npm ci --no-fund --no-audit
+          npm run typecheck
+          npm run test
+          npm run build
+      - name: Stage offline files only
+        run: |
+          mkdir -p package/{config,tradebot_mvp,apps/bot-farm-ui}
+          cp dry_run.py farm_server.py START_FARM.cmd START_DRY_RUN.cmd package/
+          cp tradebot_mvp/*.py package/tradebot_mvp/
+          cp config/mvp-offline-demo.toml package/config/
+          cp -R apps/bot-farm-ui/{dist,README.md} package/apps/bot-farm-ui/
+      - name: Exercise packaged farm with synthetic data
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1
+          google-chrome --version
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/farm_browser.cjs package screenshots
+      - name: Browser evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: offline-farm-screenshots
+          path: screenshots/*.png
+          if-no-files-found: warn
+      - name: Tested offline app
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: offline-farm
+          path: package/
+          if-no-files-found: error
