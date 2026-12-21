@@ -1,6 +1,7 @@
 """TB-001 CON-AC-1..4. Run each console session in a fresh offline process."""
 
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -105,3 +106,42 @@ class OfflineConsoleTests(unittest.TestCase):
         self.assertIn("Остановка", output)
         self.assertNotIn("BTCUSDT LONG LIMIT", output)
         self.assertTrue(self.db.is_dir())
+
+    def test_entrypoint_from_checkout_with_spaces(self):
+        checkout = self.db.parent / "fresh checkout"
+        for pattern in (
+            "dry_run.py", "tradebot_mvp/*.py", "tests/*.py",
+            "config/mvp-offline-demo.toml", "tests/fixtures/mvp_signals.jsonl",
+        ):
+            for source in ROOT.glob(pattern):
+                target = checkout / source.relative_to(ROOT)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+        (checkout / "data").mkdir()
+        env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
+
+        def run(*args, keys=""):
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", *args], cwd=checkout, env=env,
+                input=keys, capture_output=True, encoding="utf-8", timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            print("PASS python -X utf8", *args)
+            return result.stdout
+
+        run("-m", "compileall", "-q", "tradebot_mvp", "tests", "dry_run.py")
+        run("-m", "tradebot_mvp", "replay",
+            "--input", "tests/fixtures/mvp_signals.jsonl",
+            "--config", "config/mvp-offline-demo.toml",
+            "--db", "data/dry_run.sqlite3")
+        menu = run("dry_run.py", keys="1\n2\n0\n")
+        self.assertEqual(menu.count("Уже обработан"), 2)
+        self.assertIn("BTCUSDT LONG LIMIT", menu)
+        self.assertIn("BTCUSDT SHORT LIMIT", menu)
+        demo = run("dry_run.py", "demo")
+        self.assertEqual(demo.count("Уже обработан"), 2)
+        history = run("dry_run.py", "history")
+        self.assertIn("Событий 3 · Планов 2", history)
+        self.assertIn("MISSING_STOP", history)
+        self.assertEqual(history.count("BTCUSDT LONG LIMIT"), 1)
+        self.assertEqual(history.count("BTCUSDT SHORT LIMIT"), 1)

@@ -4,15 +4,16 @@
 фиксированную тестовую конфигурацию и журнал в игнорируемом data/.
 START_DRY_RUN.cmd меняет рабочий каталог на корень проекта для своего процесса.
 Граница отката — удалить только добавленные файлы консоли, сохранив журнал.
-Все проверки использовать с синтетическими данными. Для replay нужна новая БД.
+Все проверки использовать с синтетическими данными. Тест запускается во временной копии с пустой папкой data.
 
 ```sh
 python3 scripts/self_check.py
 python3 -m unittest discover -s tests -v
-python3 -m compileall -q tradebot_mvp tests dry_run.py
-python3 -m tradebot_mvp replay --input tests/fixtures/mvp_signals.jsonl --config config/mvp-offline-demo.toml --db /tmp/tradebot-mvp-demo.sqlite3
-python3 dry_run.py demo
-python3 dry_run.py history
+python -X utf8 -m compileall -q tradebot_mvp tests dry_run.py
+python -X utf8 -m tradebot_mvp replay --input tests/fixtures/mvp_signals.jsonl --config config/mvp-offline-demo.toml --db data/dry_run.sqlite3
+python -X utf8 dry_run.py  # в меню последовательно 1, 2, 0
+python -X utf8 dry_run.py demo
+python -X utf8 dry_run.py history
 ```
 
 Тест demo охватывает приём LONG, повтор и отказ без стопа. History читает
