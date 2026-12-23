@@ -1,0 +1,23 @@
+work_item = "TB-001-OFFLINE-CONSOLE"
+target_stage = "OFFLINE_SIMULATION"
+live_trading = false
+
+[[criteria]]
+id = "CON-AC-1"
+title = "Russian menu and Windows launcher identify simulation and disabled trading"
+evidence = "Inspect launcher and exercise menu without network or credentials."
+
+[[criteria]]
+id = "CON-AC-2"
+title = "Show persisted simulated LIMIT plan in BTC and USDT"
+evidence = "Fixture LONG yields quantity 0.012, entry 94700, stop 92900, notional 1136.4 and risk 22.2 of 22.5. Exercise SHORT too."
+
+[[criteria]]
+id = "CON-AC-3"
+title = "Duplicate and missing stop create no additional plan"
+evidence = "Fresh journal after demo has two events and one intent. Reopening retains both decisions. Duplicate redisplays the original."
+
+[[criteria]]
+id = "CON-AC-4"
+title = "Failures do not simulate success or disclose input"
+evidence = "Exercise a conflicting identity and database failure. Verify no raw channel, signal text or live client in output."
